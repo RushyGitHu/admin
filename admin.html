@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CK Lottery Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+<script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+<style>
+:root {
+    --bg-color: #120d1d;
+    --card-bg: #241b35;
+    --accent: #9d4edd;
+    --accent-glow: rgba(157, 78, 221, 0.5);
+    --text-primary: #ffffff;
+    --text-secondary: #b8b8b8;
+}
+
+body { 
+    margin: 0; 
+    background: var(--bg-color); 
+    color: var(--text-primary); 
+    font-family: 'Segoe UI', sans-serif; 
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+}
+
+.admin-container {
+    background: var(--card-bg);
+    padding: 40px;
+    border-radius: 20px;
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 30px var(--accent-glow);
+    text-align: center;
+    width: 90%;
+    max-width: 400px;
+}
+
+.admin-header {
+    margin-bottom: 30px;
+}
+
+.admin-header h1 {
+    color: var(--accent);
+    margin: 0 0 10px 0;
+    font-size: 24px;
+}
+
+.admin-header p {
+    color: var(--text-secondary);
+    margin: 0;
+    font-size: 14px;
+}
+
+.key-display {
+    background: rgba(0,0,0,0.3);
+    padding: 15px;
+    border-radius: 10px;
+    margin: 20px 0;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+.key-display h3 {
+    color: var(--accent);
+    margin: 0 0 10px 0;
+    font-size: 16px;
+}
+
+#savedKeysList {
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    color: var(--text-primary);
+    text-align: left;
+    max-height: 150px;
+    overflow-y: auto;
+    margin: 10px 0;
+}
+
+.key-input-group {
+    margin: 20px 0;
+}
+
+.key-input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    background: rgba(0,0,0,0.3);
+    color: var(--text-primary);
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    margin-bottom: 10px;
+    box-sizing: border-box;
+}
+
+.key-input:focus {
+    outline: none;
+    box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.admin-btn {
+    background: linear-gradient(135deg, #7b2cbf, #9d4edd);
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 25px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    width: 100%;
+    margin: 10px 0;
+    transition: 0.3s;
+}
+
+.admin-btn:hover { 
+    transform: scale(1.05); 
+    box-shadow: 0 0 15px var(--accent); 
+}
+
+.admin-btn:disabled {
+    background: #555;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.status-message {
+    margin-top: 15px;
+    font-size: 13px;
+    min-height: 20px;
+}
+
+.status-success { color: #00ff7f; }
+.status-error { color: #ff4d4d; }
+.status-info { color: #00e5ff; }
+
+#particles-js {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+}
+
+.loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255,255,255,0.3);
+    border-radius: 50%;
+    border-top-color: var(--accent);
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+</style>
+</head>
+<body>
+<div id="particles-js"></div>
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1><i class="fas fa-key"></i> ADMIN PANEL</h1>
+        <p>Key Management System</p>
+    </div>
+
+    <div class="key-display">
+        <h3>Saved Keys</h3>
+        <div id="savedKeysList">Loading saved keys...</div>
+    </div>
+
+    <div class="key-input-group">
+        <input type="text" id="keyInput" class="key-input" placeholder="Enter key (Rex-XXXX-XXXX-XXXX format)">
+        <button class="admin-btn" onclick="saveKey()">
+            <i class="fas fa-save"></i> SAVE KEY
+        </button>
+    </div>
+    <div class="key-input-group">
+        <input type="password" id="ghToken" class="key-input" placeholder="Enter GitHub token (repo scope)">
+    </div>
+    <div class="key-input-group">
+        <input type="text" id="ghOwner" class="key-input" placeholder="Owner (e.g., RushyGitHu)">
+        <input type="text" id="ghRepo" class="key-input" placeholder="Repo (e.g., keysys)">
+        <input type="text" id="ghBranch" class="key-input" placeholder="Branch (default: main)">
+        <input type="text" id="ghPath" class="key-input" placeholder="Path (default: keys.txt)">
+    </div>
+
+    <button class="admin-btn" onclick="fetchGitHubKeys()">
+        <i class="fas fa-download"></i> FETCH FROM GITHUB
+    </button>
+
+    <a href="index.html" class="admin-btn" style="text-decoration: none; display: inline-block;">
+        <i class="fas fa-arrow-left"></i> BACK TO PREDICTIONS
+    </a>
+
+    <div class="status-message" id="statusMessage"></div>
+</div>
+
+<script>
+// Initialize particles background
+particlesJS('particles-js', {
+    particles: {
+        number: { value: 80, density: { enable: true, value_area: 800 } },
+        color: { value: "#9d4edd" },
+        shape: { type: "circle" },
+        opacity: { value: 0.5, random: true },
+        size: { value: 3, random: true },
+        line_linked: {
+            enable: true,
+            distance: 150,
+            color: "#9d4edd",
+            opacity: 0.2,
+            width: 1
+        },
+        move: {
+            enable: true,
+            speed: 2,
+            direction: "none",
+            random: true,
+            straight: false,
+            out_mode: "out",
+            bounce: false
+        }
+    },
+    interactivity: {
+        detect_on: "canvas",
+        events: {
+            onhover: { enable: true, mode: "grab" },
+            onclick: { enable: true, mode: "push" },
+            resize: true
+        }
+    },
+    retina_detect: true
+});
+
+function getConfig() {
+    const owner = (localStorage.getItem('ghOwner') || document.getElementById('ghOwner')?.value || '').trim();
+    const repo = (localStorage.getItem('ghRepo') || document.getElementById('ghRepo')?.value || '').trim();
+    const branch = (localStorage.getItem('ghBranch') || document.getElementById('ghBranch')?.value || 'main').trim();
+    const path = (localStorage.getItem('ghPath') || document.getElementById('ghPath')?.value || 'keys.txt').trim();
+    const token = (localStorage.getItem('ghToken') || document.getElementById('ghToken')?.value || '').trim();
+    return { owner, repo, branch, path, token };
+}
+
+function saveConfigFromInputs() {
+    const ownerEl = document.getElementById('ghOwner');
+    const repoEl = document.getElementById('ghRepo');
+    const branchEl = document.getElementById('ghBranch');
+    const pathEl = document.getElementById('ghPath');
+    const tokenEl = document.getElementById('ghToken');
+    if (ownerEl) localStorage.setItem('ghOwner', ownerEl.value.trim());
+    if (repoEl) localStorage.setItem('ghRepo', repoEl.value.trim());
+    if (branchEl) localStorage.setItem('ghBranch', branchEl.value.trim() || 'main');
+    if (pathEl) localStorage.setItem('ghPath', pathEl.value.trim() || 'keys.txt');
+    if (tokenEl) localStorage.setItem('ghToken', tokenEl.value.trim());
+}
+
+function buildRawUrl() {
+    const { owner, repo, branch, path } = getConfig();
+    if (!owner || !repo || !branch || !path) return null;
+    return `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}`;
+}
+
+function showStatus(message, type = 'info') {
+    const statusEl = document.getElementById('statusMessage');
+    statusEl.innerHTML = `<span class="status-${type}">${message}</span>`;
+    setTimeout(() => {
+        statusEl.innerHTML = '';
+    }, 3000);
+}
+
+function updateSavedKeysDisplay() {
+    const savedKeysList = document.getElementById('savedKeysList');
+    const savedKey = localStorage.getItem('savedKey');
+    
+    if (savedKey) {
+        savedKeysList.innerHTML = `<div style="padding: 5px; background: rgba(0,255,127,0.1); border-radius: 5px; margin: 5px 0;">✓ ${savedKey}</div>`;
+    } else {
+        savedKeysList.innerHTML = '<div style="color: var(--text-secondary);">No saved keys</div>';
+    }
+}
+
+function saveKey() {
+    const keyInput = document.getElementById('keyInput');
+    const raw = keyInput.value.trim();
+    
+    if (!raw) {
+        showStatus('Please enter a key', 'error');
+        return;
+    }
+    
+    // Validate key format (accept Rex/REX/rex, normalize segments to uppercase)
+    const keyPattern = /^([Rr][Ee][Xx])-([A-Za-z0-9]{4})-([A-Za-z0-9]{4})-([A-Za-z0-9]{4})$/;
+    const match = raw.match(keyPattern);
+    if (!match) {
+        showStatus('Key must be in Rex-XXXX-XXXX-XXXX format', 'error');
+        return;
+    }
+    
+    const normalized = `Rex-${match[2].toUpperCase()}-${match[3].toUpperCase()}-${match[4].toUpperCase()}`;
+    keyInput.value = '';
+    saveKeyToGithub(normalized);
+}
+
+async function fetchGitHubKeys() {
+    showStatus('Fetching keys from GitHub...', 'info');
+    
+    try {
+        const rawUrl = buildRawUrl();
+        if (!rawUrl) {
+            showStatus('Owner, repo, branch, and path are required', 'error');
+            return;
+        }
+        const response = await fetch(`${rawUrl}?nocache=${Date.now()}`);
+        if (!response.ok) {
+            throw new Error('Failed to fetch keys');
+        }
+        
+        const rawText = await response.text();
+        const keysText = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\\n/g, '\n');
+        const keys = keysText.split('\n').map(k => k.trim()).filter(k => k);
+        
+        if (keys.length === 0) {
+            showStatus('No keys found in GitHub repository', 'error');
+            return;
+        }
+        
+        // Display fetched keys
+        const savedKeysList = document.getElementById('savedKeysList');
+        let keysHTML = '<div style="color: var(--accent); margin-bottom: 10px;">GitHub Keys:</div>';
+        keys.forEach(key => {
+            keysHTML += `<div style="padding: 3px; font-size: 12px; color: var(--text-secondary);">• ${key}</div>`;
+        });
+        savedKeysList.innerHTML = keysHTML;
+        
+        showStatus(`Found ${keys.length} keys in GitHub`, 'success');
+        
+    } catch (error) {
+        console.error('Error fetching keys:', error);
+        showStatus('Error fetching keys from GitHub', 'error');
+    }
+}
+
+async function checkKeyInGithub(key) {
+    try {
+        const response = await fetch(GITHUB_KEYS_URL);
+        if (!response.ok) {
+            throw new Error('Failed to fetch keys');
+        }
+        const keysText = await response.text();
+        const keys = keysText.split('\n').map(k => k.trim()).filter(k => k);
+        if (keys.includes(key)) {
+            showStatus('Saved key exists in GitHub keys', 'success');
+        } else {
+            showStatus('Saved key NOT found in GitHub keys', 'error');
+        }
+    } catch (e) {
+        console.error(e);
+        showStatus('Error checking key against GitHub', 'error');
+    }
+}
+
+async function saveKeyToGithub(key) {
+    saveConfigFromInputs();
+    const { owner, repo, branch, path, token } = getConfig();
+    if (!token) {
+        showStatus('GitHub token required', 'error');
+        return;
+    }
+    if (!owner || !repo || !branch || !path) {
+        showStatus('Owner, repo, branch, and path are required', 'error');
+        return;
+    }
+    try {
+        const getUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${branch}`;
+        const putUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+        const headers = {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json',
+            'X-GitHub-Api-Version': '2022-11-28'
+        };
+
+        let attempts = 0;
+        while (attempts < 3) {
+            attempts++;
+            const getRes = await fetch(getUrl, { headers });
+            if (!getRes.ok) {
+                showStatus('Failed to load keys file from GitHub', 'error');
+                return;
+            }
+            const getData = await getRes.json();
+            const sha = getData.sha;
+            const encoded = (getData.content || '').replace(/\n/g, '');
+            const current = atob(encoded).replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\\n/g, '\n');
+            const lines = current.split('\n').map(l => l.trim()).filter(l => l);
+            if (!lines.includes(key)) {
+                lines.push(key);
+            }
+            const updated = lines.join('\n') + '\n';
+            const body = JSON.stringify({
+                message: `Add key ${key}`,
+                content: btoa(updated),
+                sha,
+                branch
+            });
+            const putRes = await fetch(putUrl, { method: 'PUT', headers, body });
+            if (putRes.status === 409) {
+                continue;
+            }
+            if (!putRes.ok) {
+                showStatus('Failed to save key to GitHub', 'error');
+                return;
+            }
+            showStatus('Key saved to GitHub successfully', 'success');
+            fetchGitHubKeys();
+            return;
+        }
+        showStatus('Conflict while saving. Please try again.', 'error');
+    } catch (e) {
+        console.error(e);
+        showStatus('Error saving key to GitHub', 'error');
+    }
+}
+
+// Load saved keys on page load
+window.onload = () => {
+    const tokenInput = document.getElementById('ghToken');
+    const savedToken = localStorage.getItem('ghToken');
+    if (tokenInput && savedToken) {
+        tokenInput.value = savedToken;
+    }
+    if (tokenInput) {
+        tokenInput.addEventListener('input', () => {
+            localStorage.setItem('ghToken', tokenInput.value.trim());
+        });
+    }
+    const ownerEl = document.getElementById('ghOwner');
+    const repoEl = document.getElementById('ghRepo');
+    const branchEl = document.getElementById('ghBranch');
+    const pathEl = document.getElementById('ghPath');
+    if (ownerEl) ownerEl.value = localStorage.getItem('ghOwner') || '';
+    if (repoEl) repoEl.value = localStorage.getItem('ghRepo') || '';
+    if (branchEl) branchEl.value = localStorage.getItem('ghBranch') || 'main';
+    if (pathEl) pathEl.value = localStorage.getItem('ghPath') || 'keys.txt';
+    if (ownerEl) ownerEl.addEventListener('input', saveConfigFromInputs);
+    if (repoEl) repoEl.addEventListener('input', saveConfigFromInputs);
+    if (branchEl) branchEl.addEventListener('input', saveConfigFromInputs);
+    if (pathEl) pathEl.addEventListener('input', saveConfigFromInputs);
+    fetchGitHubKeys();
+};
+</script>
+</body>
+</html>
